@@ -1,0 +1,1971 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Controle Inteligente de Custos - Produto Acabado</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d9e0ea;
+      --panel: #ffffff;
+      --header: #0d1320;
+      --header-2: #111827;
+      --blue: #2f6fed;
+      --blue-soft: #e8f0ff;
+      --amber: #f5a524;
+      --amber-soft: #fff4db;
+      --red: #d92d20;
+      --red-soft: #fde8e5;
+      --green: #12926f;
+      --green-soft: #dcf7ed;
+      --cyan: #0e8aa8;
+      --pink: #c04480;
+      --shadow: 0 14px 34px rgba(16, 24, 40, .08);
+      --radius: 8px;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      letter-spacing: 0;
+      overflow-x: hidden;
+    }
+    button, input, select {
+      font: inherit;
+      letter-spacing: 0;
+    }
+    .app-header {
+      background: var(--header);
+      color: #eef4ff;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-main {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      padding: 18px 28px 12px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+    .title-block h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 760;
+      overflow-wrap: anywhere;
+    }
+    .title-block p {
+      margin: 5px 0 0;
+      color: #aab6ca;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .btn, .icon-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: var(--radius);
+      height: 36px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease, transform .15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover, .icon-btn:hover { border-color: #9fb1ca; transform: translateY(-1px); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: white; }
+    .btn.warn { background: var(--amber); border-color: var(--amber); color: #2b1d00; }
+    .btn.ghost {
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.18);
+      color: #f4f7fb;
+    }
+    .file-input-hidden {
+      display: none;
+    }
+    .btn svg, .tab svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .tabs {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      background: var(--header);
+      width: 100%;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: #aeb8c8;
+      padding: 12px 18px 13px;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .tab.active { color: #ffba3a; border-bottom-color: #ffba3a; }
+    .filter-band {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 104px;
+      z-index: 18;
+    }
+    .filters {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(150px, 1fr)) minmax(180px, 1.25fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .field select, .field input {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 0 10px;
+      color: var(--ink);
+    }
+    .field input[type="file"] {
+      padding: 8px 10px;
+      height: 38px;
+      font-size: 12px;
+    }
+    .metric-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      height: 38px;
+      background: #fff;
+    }
+    .metric-switch button {
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--muted);
+      min-width: 0;
+    }
+    .metric-switch button:last-child { border-right: 0; }
+    .metric-switch button.active { background: var(--blue-soft); color: var(--blue); }
+    main {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 18px 28px 42px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 8px 20px rgba(16, 24, 40, .04);
+      min-height: 118px;
+    }
+    .kpi .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+    .kpi .value {
+      margin-top: 9px;
+      font-size: 28px;
+      font-weight: 820;
+      line-height: 1.05;
+    }
+    .kpi .hint {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .kpi.good { border-top: 4px solid var(--green); }
+    .kpi.warn { border-top: 4px solid var(--amber); }
+    .kpi.bad { border-top: 4px solid var(--red); }
+    .kpi.info { border-top: 4px solid var(--blue); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-title h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+    .panel-title p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .panel-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .panel-tools input, .panel-tools select {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0 9px;
+      background: #fff;
+      max-width: 190px;
+    }
+    .panel-body { padding: 16px 18px 18px; }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .chart-box {
+      min-height: 300px;
+      width: 100%;
+    }
+    svg.chart {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .status-list {
+      display: grid;
+      gap: 8px;
+    }
+    .status-item {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: grid;
+      gap: 4px;
+      background: #fff;
+    }
+    .status-item strong { font-size: 13px; }
+    .status-item small { color: var(--muted); line-height: 1.3; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .pill.bad { background: var(--red-soft); color: #a31812; }
+    .pill.warn { background: var(--amber-soft); color: #7a4b00; }
+    .pill.good { background: var(--green-soft); color: #075f48; }
+    .pill.info { background: var(--blue-soft); color: #1d4ed8; }
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      max-height: 610px;
+      background: #fff;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 980px;
+      font-size: 12px;
+    }
+    th, td {
+      border-bottom: 1px solid #edf1f6;
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 1;
+      color: #475467;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 820;
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: #fbfdff; }
+    .heatmap-table td.heat {
+      text-align: center;
+      min-width: 118px;
+      font-variant-numeric: tabular-nums;
+      border-left: 1px solid #edf1f6;
+    }
+    .heat-value { display: block; font-weight: 790; }
+    .heat-delta { display: block; margin-top: 3px; font-size: 11px; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    .empty {
+      padding: 34px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      background: #fbfdff;
+    }
+    .thresholds {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcff;
+    }
+    .thresholds .field input {
+      padding: 0;
+    }
+    .threshold-read {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .bar-track {
+      background: #edf2f7;
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      min-width: 120px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+    }
+    .methodology {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .methodology strong { color: var(--ink); }
+    .file-note {
+      color: #cad4e3;
+      font-size: 12px;
+      line-height: 1.35;
+      max-width: 760px;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 1180px) {
+      .header-main { grid-template-columns: 1fr; }
+      .header-actions { justify-content: flex-start; }
+      .filter-band { position: static; }
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .app-header, .filter-band, main { max-width: 100vw; }
+      .header-main, .tabs, .filters, main { padding-left: 14px; padding-right: 14px; }
+      .header-main, .title-block, .file-note { min-width: 0; }
+      .title-block, .header-actions { width: calc(100vw - 28px); max-width: calc(100vw - 28px); }
+      .title-block h1 { font-size: 20px; }
+      .title-block p { font-size: 12px; }
+      .header-actions { display: grid; grid-template-columns: 1fr; width: calc(100vw - 28px); }
+      .header-actions .btn { width: 100%; justify-content: center; min-width: 0; }
+      .tab { padding-left: 12px; padding-right: 12px; font-size: 12px; }
+      .filters { grid-template-columns: minmax(0, 1fr); width: 100%; overflow-x: hidden; }
+      .field, .field select, .field input, .metric-switch { min-width: 0; max-width: 100%; }
+      .field select, .field input, .metric-switch, .filters > .btn { width: calc(100vw - 28px); max-width: calc(100vw - 28px); }
+      .metric-switch { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .metric-switch button { font-size: 14px; padding: 0 4px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .panel-header { display: block; }
+      .panel-tools { justify-content: flex-start; margin-top: 10px; }
+      .thresholds { grid-template-columns: 1fr; }
+      table { min-width: 860px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-main">
+      <div class="title-block">
+        <h1>Controle Inteligente de Custos - Produto Acabado</h1>
+        <p id="sourceSummary">CMV, UEP, RES4, oscilações e divergências por unidade, mercado, subgrupo e item.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn primary" id="importTopBtn" type="button" title="Importa XLSX ou CSV com as colunas da base de custos">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21V9m0 0-4 4m4-4 4 4M4 7V4h16v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Importar dados
+        </button>
+        <input id="importFile" class="file-input-hidden" type="file" accept=".xlsx,.csv" />
+        <button class="btn ghost" id="clearDataBtn" type="button" title="Limpa todos os dados carregados no sistema">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Limpar dados
+        </button>
+        <button class="btn ghost" id="exportFilteredBtn" type="button" title="Exporta a base filtrada em XLSX">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Exportar base
+        </button>
+        <button class="btn ghost" id="exportAlertsBtn" type="button" title="Exporta os alertas de revisão em XLSX">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.3 4.3 2.8 17.2A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.9L13.7 4.3a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="2"/><path d="M12 9v5m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Exportar alertas
+        </button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Visões do dashboard">
+      <button class="tab active" data-tab="alertas" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 4.3 2.8 17.2A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.9L13.7 4.3a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Alertas de Revisão <span class="pill bad" id="tabAlertCount">0</span>
+      </button>
+      <button class="tab" data-tab="oscilacao" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V5m0 14h17M8 16l4-5 3 3 5-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Oscilação Mensal
+      </button>
+      <button class="tab" data-tab="outliers" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4 12h16M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Fora da Curva
+      </button>
+      <button class="tab" data-tab="heatmap" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z" stroke="currentColor" stroke-width="2"/></svg>
+        Mapa de Temperatura
+      </button>
+      <button class="tab" data-tab="medias" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18c3-8 5-8 8 0s5 8 8 0M4 8c3 6 5 6 8 0s5-6 8 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Médias Móveis
+      </button>
+      <button class="tab" data-tab="matriz" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16M8 5v14M16 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Matriz Mensal por Item
+      </button>
+    </nav>
+  </header>
+
+  <section class="filter-band">
+    <div class="filters">
+      <div class="field">
+        <label>Métrica de análise</label>
+        <div class="metric-switch" role="group" aria-label="Métrica de análise">
+          <button class="metric-btn active" data-metric="CMV" type="button">CMV</button>
+          <button class="metric-btn" data-metric="UEP" type="button">UEP</button>
+          <button class="metric-btn" data-metric="RES4" type="button">RES4</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Unidade</label>
+        <select id="unitFilter"></select>
+      </div>
+      <div class="field">
+        <label>Mês</label>
+        <select id="monthFilter"></select>
+      </div>
+      <div class="field">
+        <label>Mercado</label>
+        <select id="marketFilter"></select>
+      </div>
+      <div class="field">
+        <label>Subgrupo</label>
+        <select id="subgroupFilter"></select>
+      </div>
+      <div class="field">
+        <label>Item</label>
+        <select id="itemFilter"></select>
+      </div>
+      <div class="field">
+        <label>Busca</label>
+        <input id="searchFilter" type="search" placeholder="Código, descrição ou subgrupo" />
+      </div>
+      <button class="btn" id="clearFiltersBtn" type="button" title="Limpa todos os filtros">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Limpar
+      </button>
+    </div>
+  </section>
+
+  <main>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="panel">
+      <div class="thresholds">
+        <div class="field">
+          <label>Custo alto vs histórico anterior</label>
+          <input id="highThreshold" type="range" min="5" max="35" step="1" value="12" />
+          <div class="threshold-read">Acima de <strong id="highThresholdRead">12%</strong> da média dos meses anteriores.</div>
+        </div>
+        <div class="field">
+          <label>Oscilação mês contra mês</label>
+          <input id="oscThreshold" type="range" min="3" max="30" step="1" value="8" />
+          <div class="threshold-read">Variação absoluta acima de <strong id="oscThresholdRead">8%</strong>.</div>
+        </div>
+        <div class="field">
+          <label>Divergência CMV x UEP / RES4</label>
+          <input id="gapThreshold" type="range" min="3" max="30" step="1" value="10" />
+          <div class="threshold-read">Diferença relativa acima de <strong id="gapThresholdRead">10%</strong>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-page active" id="tab-alertas">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Alertas de revisão inteligente</h2>
+            <p>Combina custo alto contra meses anteriores, oscilação mês a mês, RES4 ausente, UEP zerada e diferenças relevantes entre CMV, UEP e RES4.</p>
+          </div>
+          <div class="panel-tools">
+            <button class="btn" id="downloadVisibleAlerts" type="button">Baixar alertas visíveis</button>
+          </div>
+        </div>
+        <div class="panel-body split">
+          <div>
+            <div class="table-wrap">
+              <table id="alertsTable"></table>
+            </div>
+          </div>
+          <aside>
+            <div class="status-list" id="alertInsights"></div>
+          </aside>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Base filtrada para conferência</h2>
+            <p>Linhas originais da planilha após aplicação dos filtros. Use esta visão para conferir o SKU antes de revisar ficha, apontamento ou critério de custo.</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table id="detailTable"></table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-page" id="tab-oscilacao">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>CMV, UEP e RES4 por data</h2>
+            <p>Comparação mensal lado a lado. A métrica selecionada no filtro superior é destacada nas demais análises.</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="monthlyChart" class="chart-box"></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#2f6fed"></i>CMV</span>
+            <span><i class="swatch" style="background:#f5a524"></i>UEP</span>
+            <span><i class="swatch" style="background:#12926f"></i>RES4</span>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Oscilações mês contra mês</h2>
+            <p>Itens com maior variação relativa no custo, considerando unidade, mercado e subgrupo.</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table id="oscillationTable"></table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-page" id="tab-outliers">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Fora da curva por subgrupo</h2>
+            <p>Compara cada item com a distribuição do próprio subgrupo no mês. Ajuda a localizar cortes, embalagens ou mercados destoantes dentro da mesma família.</p>
+          </div>
+        </div>
+        <div class="panel-body split">
+          <div id="outlierChart" class="chart-box"></div>
+          <div class="table-wrap">
+            <table id="outlierTable"></table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-page" id="tab-heatmap">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Mapa de temperatura de custo</h2>
+            <p>Células quentes indicam custo acima da média dos meses anteriores para o mesmo item ou subgrupo. Útil para identificar pressão de custo recorrente.</p>
+          </div>
+          <div class="panel-tools">
+            <select id="heatmapLevel">
+              <option value="item">Por item</option>
+              <option value="subgrupo">Por subgrupo</option>
+            </select>
+            <select id="heatmapLimit">
+              <option value="25">Top 25</option>
+              <option value="50" selected>Top 50</option>
+              <option value="100">Top 100</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table id="heatmapTable" class="heatmap-table"></table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-page" id="tab-medias">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Médias móveis do produto</h2>
+            <p>Selecione um item ou use o item mais crítico do recorte atual. A janela de média móvel pode ser ajustada conforme a quantidade de meses disponível.</p>
+          </div>
+          <div class="panel-tools">
+            <select id="maWindow">
+              <option value="2">Média móvel 2 meses</option>
+              <option value="3" selected>Média móvel 3 meses</option>
+              <option value="4">Média móvel 4 meses</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="movingAverageTitle" class="methodology" style="margin-bottom:10px"></div>
+          <div id="movingAverageChart" class="chart-box"></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-page" id="tab-matriz">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Matriz mensal por item</h2>
+            <p>Mostra cada item com os meses lado a lado para comparar CMV, UEP ou RES4 e sinalizar variação máxima.</p>
+          </div>
+          <div class="panel-tools">
+            <button class="btn" id="exportMatrixBtn" type="button">Exportar matriz</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table id="matrixTable"></table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <h2>Fonte e regras de leitura</h2>
+          <p>Resumo metodológico para manter a análise auditável.</p>
+        </div>
+      </div>
+      <div class="panel-body methodology" id="methodology"></div>
+    </section>
+  </main>
+
+  <script>
+    const INITIAL_DATA = [];
+    const META = {"source_name": "Nenhuma base carregada", "source_path": "", "sheet": "Analise_produto_apontado", "rows": 0, "generated_at": "", "source_mtime": "", "date_min": null, "date_max": null, "months": [], "units": [], "markets": [], "subgroups": [], "items": 0, "res4_missing": 0};
+    const METRICS = ["CMV", "UEP", "RES4"];
+    const COLORS = { CMV: "#2f6fed", UEP: "#f5a524", RES4: "#12926f" };
+
+    let rawRows = [];
+    let currentAlerts = [];
+    let currentMatrixRows = [];
+    let currentOscRows = [];
+    let state = {
+      metric: "CMV",
+      tab: "alertas",
+      unit: "__all__",
+      month: "__all__",
+      market: "__all__",
+      subgroup: "__all__",
+      item: "__all__",
+      search: "",
+      highThreshold: 12,
+      oscThreshold: 8,
+      gapThreshold: 10,
+      maWindow: 3,
+      heatmapLevel: "item",
+      heatmapLimit: 50
+    };
+
+    const els = {};
+    document.addEventListener("DOMContentLoaded", init);
+
+    function init() {
+      cacheElements();
+      rawRows = normalizeRows(INITIAL_DATA).filter(Boolean);
+      populateFilters();
+      bindEvents();
+      renderAll();
+    }
+
+    function cacheElements() {
+      [
+        "unitFilter", "monthFilter", "marketFilter", "subgroupFilter", "itemFilter", "searchFilter",
+        "kpiGrid", "alertsTable", "detailTable", "alertInsights", "monthlyChart", "oscillationTable",
+        "outlierChart", "outlierTable", "heatmapTable", "heatmapLevel", "heatmapLimit", "maWindow",
+        "movingAverageChart", "movingAverageTitle", "matrixTable", "methodology", "tabAlertCount",
+        "highThreshold", "oscThreshold", "gapThreshold", "highThresholdRead", "oscThresholdRead",
+        "gapThresholdRead", "sourceSummary", "importFile"
+      ].forEach(id => els[id] = document.getElementById(id));
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".metric-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.metric = btn.dataset.metric;
+          document.querySelectorAll(".metric-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderAll();
+        });
+      });
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.tab = btn.dataset.tab;
+          document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".tab-page").forEach(page => page.classList.toggle("active", page.id === `tab-${state.tab}`));
+          renderAll();
+        });
+      });
+      [
+        ["unitFilter", "unit"], ["monthFilter", "month"], ["marketFilter", "market"],
+        ["subgroupFilter", "subgroup"], ["itemFilter", "item"]
+      ].forEach(([id, key]) => els[id].addEventListener("change", e => {
+        state[key] = e.target.value;
+        refreshFilterOptions();
+        renderAll();
+      }));
+      els.searchFilter.addEventListener("input", debounce(e => {
+        state.search = e.target.value.trim().toLowerCase();
+        refreshFilterOptions();
+        renderAll();
+      }, 120));
+      els.highThreshold.addEventListener("input", e => {
+        state.highThreshold = Number(e.target.value);
+        els.highThresholdRead.textContent = `${state.highThreshold}%`;
+        renderAll();
+      });
+      els.oscThreshold.addEventListener("input", e => {
+        state.oscThreshold = Number(e.target.value);
+        els.oscThresholdRead.textContent = `${state.oscThreshold}%`;
+        renderAll();
+      });
+      els.gapThreshold.addEventListener("input", e => {
+        state.gapThreshold = Number(e.target.value);
+        els.gapThresholdRead.textContent = `${state.gapThreshold}%`;
+        renderAll();
+      });
+      els.heatmapLevel.addEventListener("change", e => { state.heatmapLevel = e.target.value; renderAll(); });
+      els.heatmapLimit.addEventListener("change", e => { state.heatmapLimit = Number(e.target.value); renderAll(); });
+      els.maWindow.addEventListener("change", e => { state.maWindow = Number(e.target.value); renderAll(); });
+      document.getElementById("clearFiltersBtn").addEventListener("click", clearFilters);
+      document.getElementById("exportFilteredBtn").addEventListener("click", exportFilteredWorkbook);
+      document.getElementById("exportAlertsBtn").addEventListener("click", exportAlertsWorkbook);
+      document.getElementById("downloadVisibleAlerts").addEventListener("click", exportAlertsWorkbook);
+      document.getElementById("exportMatrixBtn").addEventListener("click", exportMatrixWorkbook);
+      document.getElementById("importTopBtn").addEventListener("click", () => els.importFile.click());
+      document.getElementById("clearDataBtn").addEventListener("click", clearAllData);
+      els.importFile.addEventListener("change", importUpdatedFile);
+      window.addEventListener("resize", debounce(renderChartsOnly, 180));
+    }
+
+    function clearFilters() {
+      Object.assign(state, {
+        metric: "CMV", unit: "__all__", month: "__all__", market: "__all__",
+        subgroup: "__all__", item: "__all__", search: "", highThreshold: 12,
+        oscThreshold: 8, gapThreshold: 10
+      });
+      document.querySelectorAll(".metric-btn").forEach(b => b.classList.toggle("active", b.dataset.metric === "CMV"));
+      els.unitFilter.value = "__all__";
+      els.monthFilter.value = "__all__";
+      els.marketFilter.value = "__all__";
+      els.subgroupFilter.value = "__all__";
+      els.itemFilter.value = "__all__";
+      els.searchFilter.value = "";
+      els.highThreshold.value = "12";
+      els.oscThreshold.value = "8";
+      els.gapThreshold.value = "10";
+      els.highThresholdRead.textContent = "12%";
+      els.oscThresholdRead.textContent = "8%";
+      els.gapThresholdRead.textContent = "10%";
+      renderAll();
+    }
+
+    function clearAllData() {
+      const hasData = rawRows.length || currentAlerts.length || currentMatrixRows.length;
+      if (hasData && !window.confirm("Limpar todos os dados carregados? Depois use Importar dados para carregar uma nova base.")) return;
+      rawRows = [];
+      currentAlerts = [];
+      currentMatrixRows = [];
+      currentOscRows = [];
+      META.source_name = "Nenhuma base carregada";
+      META.rows = 0;
+      META.items = 0;
+      META.date_min = null;
+      META.date_max = null;
+      META.res4_missing = 0;
+      populateFilters();
+      clearFilters();
+    }
+
+    function normalizeRows(rows) {
+      return rows.map((row, index) => {
+        const data = normalizeDate(pick(row, ["Data", "data", "Date", "Mês", "Mes"]));
+        if (!data) return null;
+        const item = String(pick(row, ["Descr. Item", "Descr Item", "Descrição Item", "Descricao Item", "Item"]) ?? "").trim();
+        const nkItem = String(pick(row, ["Nk_Item", "NK_ITEM", "Nk Item", "Código Item", "Codigo Item"]) ?? "").trim();
+        const subgroup = String(pick(row, ["Subgrupo", "Sub Grupo"]) ?? "").trim();
+        const unit = String(pick(row, ["Unidade Produtora", "Unidade Produtora ", "Unidade"]) ?? "").trim();
+        const market = String(pick(row, ["Mercado"]) ?? "").trim();
+        return {
+          id: `${index + 1}`,
+          data,
+          month: data.slice(0, 7),
+          unidade: unit || "Sem unidade",
+          codigo: String(pick(row, ["Codigo", "Código", "Cod"]) ?? "").trim(),
+          subgrupo: subgroup || "Sem subgrupo",
+          nkItem: nkItem || "Sem código",
+          item: item || "Sem descrição",
+          mercado: market || "Sem mercado",
+          CMV: toNumber(pick(row, ["CMV"])),
+          UEP: toNumber(pick(row, ["UEP"])),
+          RES4: toNumber(pick(row, ["RES4"]))
+        };
+      });
+    }
+
+    function pick(row, names) {
+      const direct = names.find(name => Object.prototype.hasOwnProperty.call(row, name));
+      if (direct) return row[direct];
+      const lookup = {};
+      Object.keys(row).forEach(key => lookup[cleanKey(key)] = key);
+      for (const name of names) {
+        const key = lookup[cleanKey(name)];
+        if (key !== undefined) return row[key];
+      }
+      return undefined;
+    }
+
+    function cleanKey(value) {
+      return String(value)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toLowerCase();
+    }
+
+    function normalizeDate(value) {
+      if (value == null || value === "") return null;
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+      if (typeof value === "number" && value > 20000 && value < 80000) {
+        return excelSerialToDate(value);
+      }
+      const text = String(value).trim();
+      if (/^\d+(\.\d+)?$/.test(text)) {
+        const serial = Number(text);
+        if (serial > 20000 && serial < 80000) return excelSerialToDate(serial);
+      }
+      if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+      if (/^\d{4}-\d{2}$/.test(text)) return `${text}-01`;
+      const br = text.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+      if (br) {
+        const year = br[3].length === 2 ? `20${br[3]}` : br[3];
+        return `${year}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`;
+      }
+      const parsed = new Date(text);
+      return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+    }
+
+    function excelSerialToDate(serial) {
+      const millis = Date.UTC(1899, 11, 30) + Math.floor(Number(serial)) * 86400000;
+      return new Date(millis).toISOString().slice(0, 10);
+    }
+
+    function toNumber(value) {
+      if (value == null || value === "") return null;
+      if (typeof value === "number") return Number.isFinite(value) ? value : null;
+      let cleaned = String(value).trim();
+      if (!cleaned) return null;
+      cleaned = cleaned.replace(/\s/g, "").replace(/^R\$/i, "");
+      if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(cleaned)) {
+        const direct = Number(cleaned);
+        return Number.isFinite(direct) ? direct : null;
+      }
+      const hasComma = cleaned.includes(",");
+      const hasDot = cleaned.includes(".");
+      if (hasComma && hasDot) {
+        cleaned = cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
+          ? cleaned.replace(/\./g, "").replace(",", ".")
+          : cleaned.replace(/,/g, "");
+      } else if (hasComma) {
+        cleaned = cleaned.replace(/\./g, "").replace(",", ".");
+      } else if (hasDot && /^-?\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+        cleaned = cleaned.replace(/\./g, "");
+      }
+      cleaned = cleaned.replace(/[^0-9.\-]/g, "");
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function populateFilters() {
+      refreshFilterOptions();
+      const dateMin = META.date_min ? monthLabel(META.date_min.slice(0, 7)) : "-";
+      const dateMax = META.date_max ? monthLabel(META.date_max.slice(0, 7)) : "-";
+      els.sourceSummary.textContent = `${META.rows.toLocaleString("pt-BR")} linhas, ${META.items} itens, ${dateMin} a ${dateMax}. Fonte: ${META.source_name}.`;
+      els.methodology.innerHTML = `
+        <p><strong>Fonte:</strong> ${escapeHtml(META.source_name)}, aba ${escapeHtml(META.sheet)}, carregada a partir da cópia local do arquivo original. Última modificação da cópia: ${escapeHtml(META.source_mtime)}.</p>
+        <p><strong>Grão da análise:</strong> item/SKU por data mensal, unidade produtora, mercado e subgrupo. CMV, UEP e RES4 são tratados como custo unitário médio dentro do recorte filtrado.</p>
+        <p><strong>Alertas:</strong> custo alto compara o valor do mês com a média dos meses anteriores do mesmo item, unidade, mercado e subgrupo; oscilação compara mês contra mês; divergência sinaliza RES4 vazio, UEP zerada ou diferenças CMV x UEP / UEP x RES4 acima do limite configurado.</p>
+        <p><strong>Uso em frigorífico de aves:</strong> os alertas priorizam revisão de ficha/cadastro do produto acabado, apontamento de rendimento, mercado, subgrupo de corte, embalagem e arredondamento de RES4.</p>`;
+    }
+
+    function refreshFilterOptions() {
+      const configs = [
+        { key: "unit", select: els.unitFilter, allLabel: "Todas as unidades", get: row => row.unidade, sort: alphaSort },
+        { key: "month", select: els.monthFilter, allLabel: "Todos os meses", get: row => row.month, sort: naturalSort, labeler: monthLabel },
+        { key: "market", select: els.marketFilter, allLabel: "Todos os mercados", get: row => row.mercado, sort: alphaSort },
+        { key: "subgroup", select: els.subgroupFilter, allLabel: "Todos os subgrupos", get: row => row.subgrupo, sort: alphaSort },
+        { key: "item", select: els.itemFilter, allLabel: "Todos os itens", get: row => `${row.nkItem}||${row.item}`, sort: alphaSort, labeler: itemOptionLabel }
+      ];
+      configs.forEach(config => {
+        const optionRows = getFilteredRows({ exclude: config.key, includeSearch: true });
+        const values = unique(optionRows.map(config.get)).sort(config.sort);
+        const nextValue = fillSelect(config.select, values, config.allLabel, config.labeler || (value => value), state[config.key]);
+        state[config.key] = nextValue;
+      });
+    }
+
+    function fillSelect(select, values, allLabel, labeler = v => v, desiredValue = "__all__") {
+      select.innerHTML = `<option value="__all__">${escapeHtml(allLabel)}</option>` +
+        values.map(value => `<option value="${escapeAttr(value)}">${escapeHtml(labeler(value))}</option>`).join("");
+      const nextValue = values.includes(desiredValue) ? desiredValue : "__all__";
+      select.value = nextValue;
+      select.disabled = values.length === 0;
+      return nextValue;
+    }
+
+    function renderAll() {
+      refreshFilterOptions();
+      const rows = getFilteredRows();
+      const comparisonRows = getFilteredRows({ ignoreMonth: true });
+      currentAlerts = computeAlerts(comparisonRows).filter(alert => state.month === "__all__" || alert.month === state.month);
+      renderKpis(rows, comparisonRows, currentAlerts);
+      renderAlerts(currentAlerts);
+      renderDetailTable(rows);
+      renderMonthlyChart(rows);
+      currentOscRows = renderOscillationTable(comparisonRows);
+      renderOutliers(rows);
+      renderHeatmap(comparisonRows);
+      renderMovingAverage(comparisonRows);
+      currentMatrixRows = renderMatrix(comparisonRows);
+      els.tabAlertCount.textContent = currentAlerts.length.toLocaleString("pt-BR");
+    }
+
+    function renderChartsOnly() {
+      const rows = getFilteredRows();
+      const comparisonRows = getFilteredRows({ ignoreMonth: true });
+      renderMonthlyChart(rows);
+      renderOutliers(rows);
+      renderMovingAverage(comparisonRows);
+    }
+
+    function getFilteredRows(options = {}) {
+      const exclude = new Set(Array.isArray(options.exclude) ? options.exclude : options.exclude ? [options.exclude] : []);
+      return rawRows.filter(row => {
+        if (!exclude.has("unit") && state.unit !== "__all__" && row.unidade !== state.unit) return false;
+        if (!exclude.has("month") && !options.ignoreMonth && state.month !== "__all__" && row.month !== state.month) return false;
+        if (!exclude.has("market") && state.market !== "__all__" && row.mercado !== state.market) return false;
+        if (!exclude.has("subgroup") && state.subgroup !== "__all__" && row.subgrupo !== state.subgroup) return false;
+        if (!exclude.has("item") && state.item !== "__all__" && `${row.nkItem}||${row.item}` !== state.item) return false;
+        if (options.includeSearch !== false && state.search) {
+          const haystack = `${row.nkItem} ${row.item} ${row.subgrupo} ${row.codigo} ${row.unidade} ${row.mercado}`.toLowerCase();
+          if (!haystack.includes(state.search)) return false;
+        }
+        return true;
+      });
+    }
+
+    function itemOptionLabel(value) {
+      const [code, desc] = value.split("||");
+      return `${code} - ${truncate(desc, 82)}`;
+    }
+
+    function alphaSort(a, b) {
+      return String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base", numeric: true });
+    }
+
+    function naturalSort(a, b) {
+      return String(a).localeCompare(String(b), "pt-BR", { numeric: true });
+    }
+
+    function renderKpis(rows, comparisonRows, alerts) {
+      const metric = state.metric;
+      const months = unique(comparisonRows.map(r => r.month)).sort();
+      const latestMonth = state.month !== "__all__" ? state.month : months.at(-1);
+      const prevMonth = months.filter(m => m < latestMonth).at(-1);
+      const latestRows = comparisonRows.filter(r => r.month === latestMonth);
+      const prevRows = comparisonRows.filter(r => r.month === prevMonth);
+      const latestAvg = avg(latestRows.map(r => r[metric]));
+      const prevAvg = avg(prevRows.map(r => r[metric]));
+      const mom = pctChange(latestAvg, prevAvg);
+      const high = alerts.filter(a => a.kind === "high").length;
+      const oscillation = alerts.filter(a => a.kind === "oscillation").length;
+      const divergence = alerts.filter(a => a.kind === "divergence").length;
+      const res4Missing = rows.filter(r => r.RES4 == null).length;
+      const uniqueItems = unique(rows.map(r => r.nkItem)).length;
+      const kpis = [
+        { label: "Itens monitorados", value: uniqueItems.toLocaleString("pt-BR"), hint: `${rows.length.toLocaleString("pt-BR")} linhas no recorte`, tone: "info" },
+        { label: `Média ${metric}`, value: fmtCurrency(latestAvg), hint: `Mês de referência: ${monthLabel(latestMonth)}`, tone: "info" },
+        { label: "Oscilação mensal", value: fmtPct(mom), hint: `${monthLabel(prevMonth)} para ${monthLabel(latestMonth)}`, tone: Math.abs(mom || 0) >= state.oscThreshold / 100 ? "warn" : "good" },
+        { label: "Custo alto", value: high.toLocaleString("pt-BR"), hint: `Acima de ${state.highThreshold}% vs histórico`, tone: high ? "bad" : "good" },
+        { label: "Divergências", value: divergence.toLocaleString("pt-BR"), hint: "RES4 vazio, UEP zero ou gaps", tone: divergence ? "bad" : "good" },
+        { label: "RES4 vazio", value: res4Missing.toLocaleString("pt-BR"), hint: "Linhas sem RES4 no recorte", tone: res4Missing ? "warn" : "good" }
+      ];
+      els.kpiGrid.innerHTML = kpis.map(card => `
+        <article class="kpi ${card.tone}">
+          <div class="label">${escapeHtml(card.label)}</div>
+          <div class="value">${escapeHtml(card.value)}</div>
+          <div class="hint">${escapeHtml(card.hint)}</div>
+        </article>`).join("");
+    }
+
+    function computeAlerts(rows) {
+      const alerts = [];
+      const bySku = groupBy(rows, row => `${row.unidade}||${row.mercado}||${row.subgrupo}||${row.nkItem}||${row.item}`);
+      for (const groupRows of bySku.values()) {
+        const first = groupRows[0];
+        const monthly = aggregateByMonth(groupRows);
+        for (let i = 0; i < monthly.length; i++) {
+          const point = monthly[i];
+          const prev = monthly[i - 1];
+          const prevPoints = monthly.slice(0, i);
+          for (const metric of METRICS) {
+            const value = point[metric];
+            if (value == null) continue;
+            const prevAvg = avg(prevPoints.map(p => p[metric]));
+            const prevValue = prev ? prev[metric] : null;
+            const vsHistory = pctChange(value, prevAvg);
+            const vsPrev = pctChange(value, prevValue);
+            if (vsHistory != null && vsHistory >= state.highThreshold / 100) {
+              alerts.push(makeAlert({
+                kind: "high", severity: vsHistory >= .2 ? "Crítico" : "Atenção", metric, row: first, month: point.month,
+                value, ref: prevAvg, variation: vsHistory,
+                detail: `${metric} acima da média dos meses anteriores para o mesmo item.`
+              }));
+            }
+            if (vsPrev != null && Math.abs(vsPrev) >= state.oscThreshold / 100) {
+              alerts.push(makeAlert({
+                kind: "oscillation", severity: Math.abs(vsPrev) >= .18 ? "Crítico" : "Atenção", metric, row: first, month: point.month,
+                value, ref: prevValue, variation: vsPrev,
+                detail: `${metric} oscilou contra o mês imediatamente anterior.`
+              }));
+            }
+          }
+        }
+      }
+      rows.forEach(row => {
+        if (row.RES4 == null) {
+          alerts.push(makeAlert({
+            kind: "divergence", severity: "Atenção", metric: "RES4", row, month: row.month,
+            value: null, ref: null, variation: null, detail: "RES4 está vazio; revisar cadastro, regra de arredondamento ou origem do custo."
+          }));
+        }
+        if (row.UEP === 0 && (row.CMV || row.RES4)) {
+          alerts.push(makeAlert({
+            kind: "divergence", severity: "Crítico", metric: "UEP", row, month: row.month,
+            value: row.UEP, ref: row.CMV, variation: null, detail: "UEP zerada com CMV ou RES4 informado; possível falha de carga ou regra de cálculo."
+          }));
+        }
+        const cmvUep = relativeGap(row.CMV, row.UEP);
+        if (cmvUep != null && cmvUep >= state.gapThreshold / 100) {
+          alerts.push(makeAlert({
+            kind: "divergence", severity: cmvUep >= .2 ? "Crítico" : "Atenção", metric: "CMV/UEP", row, month: row.month,
+            value: row.CMV, ref: row.UEP, variation: cmvUep, detail: "Diferença CMV x UEP acima do limite configurado."
+          }));
+        }
+        if (row.RES4 != null && row.UEP != null && Math.abs(row.RES4 - row.UEP) > 0.05) {
+          alerts.push(makeAlert({
+            kind: "divergence", severity: "Atenção", metric: "UEP/RES4", row, month: row.month,
+            value: row.UEP, ref: row.RES4, variation: relativeGap(row.UEP, row.RES4), detail: "Diferença UEP x RES4 acima de R$ 0,05; validar arredondamento ou versão do custo."
+          }));
+        }
+      });
+      return alerts.sort((a, b) => b.score - a.score || b.month.localeCompare(a.month));
+    }
+
+    function makeAlert({ kind, severity, metric, row, month, value, ref, variation, detail }) {
+      const scoreBase = severity === "Crítico" ? 1000 : 500;
+      const score = scoreBase + Math.abs(variation || 0) * 1000 + (kind === "divergence" ? 80 : 0);
+      return {
+        kind, severity, metric, month, monthLabel: monthLabel(month),
+        unidade: row.unidade, mercado: row.mercado, subgrupo: row.subgrupo, codigo: row.codigo,
+        nkItem: row.nkItem, item: row.item, value, ref, variation, detail, score
+      };
+    }
+
+    function renderAlerts(alerts) {
+      const rows = alerts.slice(0, 500).map(alert => ({
+        Severidade: severityPill(alert.severity),
+        Tipo: alert.kind === "high" ? "Custo alto" : alert.kind === "oscillation" ? "Oscilação" : "Divergência",
+        Mês: alert.monthLabel,
+        Métrica: alert.metric,
+        Valor: fmtCurrency(alert.value),
+        Referência: fmtCurrency(alert.ref),
+        Variação: fmtPct(alert.variation),
+        Unidade: alert.unidade,
+        Mercado: alert.mercado,
+        Subgrupo: alert.subgrupo,
+        Item: `${alert.nkItem} - ${truncate(alert.item, 72)}`,
+        Sinalização: alert.detail
+      }));
+      renderTable(els.alertsTable, rows, {
+        empty: "Nenhum alerta encontrado para o recorte atual.",
+        rawHtml: ["Severidade"],
+        numeric: ["Valor", "Referência", "Variação"]
+      });
+      renderAlertInsights(alerts);
+    }
+
+    function renderAlertInsights(alerts) {
+      const topSubgroups = topCounts(alerts.map(a => a.subgrupo), 5);
+      const topKinds = topCounts(alerts.map(a => a.kind === "high" ? "Custo alto" : a.kind === "oscillation" ? "Oscilação" : "Divergência"), 4);
+      const critical = alerts.filter(a => a.severity === "Crítico").length;
+      const currentMonth = state.month !== "__all__" ? state.month : unique(getFilteredRows({ ignoreMonth: true }).map(r => r.month)).sort().at(-1);
+      const items = unique(alerts.map(a => a.nkItem)).length;
+      const cards = [
+        { title: `${critical.toLocaleString("pt-BR")} alertas críticos`, body: "Priorize itens com UEP zerada, custo alto recorrente ou variação acima de 18%." },
+        { title: `${items.toLocaleString("pt-BR")} itens sinalizados`, body: `Recorte atual com foco em ${monthLabel(currentMonth)} quando nenhum mês específico é selecionado.` },
+        { title: "Subgrupos com maior atenção", body: topSubgroups.length ? topSubgroups.map(x => `${x.label}: ${x.count}`).join(" | ") : "Sem concentração relevante." },
+        { title: "Perfil dos alertas", body: topKinds.length ? topKinds.map(x => `${x.label}: ${x.count}`).join(" | ") : "Sem alertas no recorte." }
+      ];
+      els.alertInsights.innerHTML = cards.map(card => `
+        <div class="status-item">
+          <strong>${escapeHtml(card.title)}</strong>
+          <small>${escapeHtml(card.body)}</small>
+        </div>`).join("");
+    }
+
+    function renderDetailTable(rows) {
+      const ordered = rows.slice(0, 300).map(row => ({
+        Data: monthLabel(row.month),
+        Unidade: row.unidade,
+        Código: row.codigo,
+        Subgrupo: row.subgrupo,
+        "NK Item": row.nkItem,
+        Item: truncate(row.item, 92),
+        Mercado: row.mercado,
+        CMV: fmtCurrency(row.CMV),
+        UEP: fmtCurrency(row.UEP),
+        RES4: fmtCurrency(row.RES4)
+      }));
+      renderTable(els.detailTable, ordered, {
+        empty: "Nenhuma linha encontrada no recorte atual.",
+        numeric: ["CMV", "UEP", "RES4"]
+      });
+    }
+
+    function renderMonthlyChart(rows) {
+      const monthly = unique(rows.map(r => r.month)).sort().map(month => {
+        const monthRows = rows.filter(r => r.month === month);
+        return { month, CMV: avg(monthRows.map(r => r.CMV)), UEP: avg(monthRows.map(r => r.UEP)), RES4: avg(monthRows.map(r => r.RES4)) };
+      });
+      if (!monthly.length) {
+        els.monthlyChart.innerHTML = `<div class="empty">Sem dados para o recorte atual.</div>`;
+        return;
+      }
+      const width = Math.max(760, els.monthlyChart.clientWidth || 900);
+      const height = 340;
+      const pad = { top: 24, right: 24, bottom: 58, left: 58 };
+      const innerW = width - pad.left - pad.right;
+      const innerH = height - pad.top - pad.bottom;
+      const values = monthly.flatMap(d => METRICS.map(m => d[m]).filter(v => v != null));
+      const max = Math.max(...values, 1) * 1.12;
+      const y = v => pad.top + innerH - (v / max) * innerH;
+      const groupW = innerW / monthly.length;
+      const barW = Math.min(34, groupW / 5);
+      const grid = [0, .25, .5, .75, 1].map(t => {
+        const gy = pad.top + innerH - t * innerH;
+        return `<line x1="${pad.left}" x2="${width - pad.right}" y1="${gy}" y2="${gy}" stroke="#e7edf5"/><text x="${pad.left - 10}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#667085">${fmtCurrency(max * t)}</text>`;
+      }).join("");
+      const bars = monthly.map((d, i) => {
+        const gx = pad.left + i * groupW + groupW / 2;
+        const rects = METRICS.map((m, j) => {
+          const value = d[m];
+          if (value == null) return "";
+          const x = gx + (j - 1) * (barW + 5) - barW / 2;
+          const h = pad.top + innerH - y(value);
+          const opacity = m === state.metric ? 1 : .58;
+          return `<rect x="${x}" y="${y(value)}" width="${barW}" height="${h}" rx="4" fill="${COLORS[m]}" opacity="${opacity}"><title>${m} ${monthLabel(d.month)}: ${fmtCurrency(value)}</title></rect>`;
+        }).join("");
+        return `${rects}<text x="${gx}" y="${height - 23}" text-anchor="middle" font-size="12" fill="#475467">${monthLabel(d.month)}</text>`;
+      }).join("");
+      els.monthlyChart.innerHTML = `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Comparativo mensal CMV UEP RES4">
+        ${grid}
+        <line x1="${pad.left}" x2="${width - pad.right}" y1="${pad.top + innerH}" y2="${pad.top + innerH}" stroke="#98a2b3"/>
+        ${bars}
+      </svg>`;
+    }
+
+    function renderOscillationTable(rows) {
+      const metric = state.metric;
+      const records = [];
+      const bySku = groupBy(rows, row => `${row.unidade}||${row.mercado}||${row.subgrupo}||${row.nkItem}||${row.item}`);
+      for (const groupRows of bySku.values()) {
+        const first = groupRows[0];
+        const monthly = aggregateByMonth(groupRows);
+        for (let i = 1; i < monthly.length; i++) {
+          const prev = monthly[i - 1];
+          const cur = monthly[i];
+          const variation = pctChange(cur[metric], prev[metric]);
+          if (variation == null) continue;
+          records.push({
+            month: cur.month, Unidade: first.unidade, Mercado: first.mercado, Subgrupo: first.subgrupo,
+            Item: `${first.nkItem} - ${truncate(first.item, 84)}`,
+            "Mês": monthLabel(cur.month), "Mês anterior": monthLabel(prev.month),
+            [`${metric} atual`]: fmtCurrency(cur[metric]),
+            [`${metric} anterior`]: fmtCurrency(prev[metric]),
+            Variação: fmtPct(variation),
+            "Leitura": Math.abs(variation) >= state.oscThreshold / 100 ? severityPill(Math.abs(variation) >= .18 ? "Crítico" : "Atenção") : severityPill("Normal"),
+            rawVariation: variation
+          });
+        }
+      }
+      records.sort((a, b) => Math.abs(b.rawVariation) - Math.abs(a.rawVariation));
+      const visible = records.filter(r => state.month === "__all__" || r.month === state.month).slice(0, 250);
+      renderTable(els.oscillationTable, visible.map(({ rawVariation, month, ...rest }) => rest), {
+        empty: "Sem oscilação calculável para o recorte atual.",
+        rawHtml: ["Leitura"],
+        numeric: [`${metric} atual`, `${metric} anterior`, "Variação"]
+      });
+      return records;
+    }
+
+    function renderOutliers(rows) {
+      const metric = state.metric;
+      const bySubMonth = groupBy(rows.filter(r => r[metric] != null), r => `${r.month}||${r.subgrupo}`);
+      const outliers = [];
+      for (const groupRows of bySubMonth.values()) {
+        const values = groupRows.map(r => r[metric]).filter(v => v != null).sort((a, b) => a - b);
+        if (values.length < 4) continue;
+        const q1 = quantile(values, .25);
+        const q3 = quantile(values, .75);
+        const iqr = q3 - q1;
+        const upper = q3 + 1.5 * iqr;
+        const median = quantile(values, .5);
+        groupRows.forEach(row => {
+          const value = row[metric];
+          if (value > upper || relativeGap(value, median) >= state.highThreshold / 100) {
+            outliers.push({
+              month: row.month,
+              Unidade: row.unidade,
+              Mercado: row.mercado,
+              Subgrupo: row.subgrupo,
+              Item: `${row.nkItem} - ${truncate(row.item, 78)}`,
+              Valor: fmtCurrency(value),
+              "Mediana subgrupo": fmtCurrency(median),
+              "Acima da mediana": fmtPct(pctChange(value, median)),
+              score: pctChange(value, median) || 0
+            });
+          }
+        });
+      }
+      outliers.sort((a, b) => b.score - a.score);
+      renderTable(els.outlierTable, outliers.slice(0, 120).map(({ score, month, ...r }) => ({ Mês: monthLabel(month), ...r })), {
+        empty: "Nenhum item fora da curva dentro do subgrupo para o recorte atual.",
+        numeric: ["Valor", "Mediana subgrupo", "Acima da mediana"]
+      });
+      renderOutlierBars(outliers);
+    }
+
+    function renderOutlierBars(outliers) {
+      const counts = topCounts(outliers.map(r => r.Subgrupo), 10);
+      if (!counts.length) {
+        els.outlierChart.innerHTML = `<div class="empty">Sem concentração de outliers no recorte atual.</div>`;
+        return;
+      }
+      const width = Math.max(480, els.outlierChart.clientWidth || 680);
+      const height = 54 + counts.length * 32;
+      const pad = { top: 18, right: 42, bottom: 20, left: 210 };
+      const max = Math.max(...counts.map(d => d.count), 1);
+      const bars = counts.map((d, i) => {
+        const y = pad.top + i * 32;
+        const w = (width - pad.left - pad.right) * d.count / max;
+        return `<text x="${pad.left - 10}" y="${y + 16}" text-anchor="end" font-size="12" fill="#344054">${escapeSvg(truncate(d.label, 34))}</text>
+          <rect x="${pad.left}" y="${y + 4}" width="${w}" height="18" rx="4" fill="#c04480" opacity=".82"></rect>
+          <text x="${pad.left + w + 8}" y="${y + 17}" font-size="12" fill="#667085">${d.count}</text>`;
+      }).join("");
+      els.outlierChart.innerHTML = `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Subgrupos com mais itens fora da curva">${bars}</svg>`;
+    }
+
+    function renderHeatmap(rows) {
+      const metric = state.metric;
+      const level = state.heatmapLevel;
+      const keyFn = level === "subgrupo"
+        ? row => row.subgrupo
+        : row => `${row.nkItem} - ${row.item}`;
+      const byEntity = groupBy(rows, keyFn);
+      const months = unique(rows.map(r => r.month)).sort();
+      const entities = [];
+      for (const [entity, entityRows] of byEntity.entries()) {
+        const monthly = aggregateByMonth(entityRows);
+        const cells = {};
+        let maxHeat = -999;
+        monthly.forEach((point, i) => {
+          const prevAvg = avg(monthly.slice(0, i).map(p => p[metric]));
+          const variation = pctChange(point[metric], prevAvg);
+          cells[point.month] = { value: point[metric], variation };
+          if (variation != null) maxHeat = Math.max(maxHeat, variation);
+        });
+        entities.push({ entity, cells, maxHeat });
+      }
+      entities.sort((a, b) => b.maxHeat - a.maxHeat || a.entity.localeCompare(b.entity, "pt-BR"));
+      const limited = entities.slice(0, state.heatmapLimit);
+      if (!limited.length) {
+        els.heatmapTable.innerHTML = `<tbody><tr><td><div class="empty">Sem dados para montar o mapa de temperatura.</div></td></tr></tbody>`;
+        return;
+      }
+      const header = `<thead><tr><th>${level === "subgrupo" ? "Subgrupo" : "Item"}</th>${months.map(m => `<th class="num">${monthLabel(m)}</th>`).join("")}<th class="num">Pico vs histórico</th></tr></thead>`;
+      const body = limited.map(row => {
+        const cells = months.map(month => {
+          const cell = row.cells[month];
+          if (!cell || cell.value == null) return `<td class="heat" style="background:#f8fafc;color:#98a2b3">Sem dado</td>`;
+          const style = heatStyle(cell.variation);
+          return `<td class="heat" style="${style}"><span class="heat-value">${fmtCurrency(cell.value)}</span><span class="heat-delta">${fmtPct(cell.variation)}</span></td>`;
+        }).join("");
+        return `<tr><td>${escapeHtml(truncate(row.entity, 96))}</td>${cells}<td class="num">${fmtPct(row.maxHeat > -900 ? row.maxHeat : null)}</td></tr>`;
+      }).join("");
+      els.heatmapTable.innerHTML = `${header}<tbody>${body}</tbody>`;
+    }
+
+    function heatStyle(variation) {
+      if (variation == null) return "background:#f8fafc;color:#667085";
+      if (variation >= .2) return "background:#d92d20;color:#fff";
+      if (variation >= state.highThreshold / 100) return "background:#fde8e5;color:#7a1a12";
+      if (variation >= state.oscThreshold / 100) return "background:#fff4db;color:#7a4b00";
+      if (variation <= -state.highThreshold / 100) return "background:#dcf7ed;color:#075f48";
+      return "background:#eef4ff;color:#344054";
+    }
+
+    function renderMovingAverage(rows) {
+      const metric = state.metric;
+      const itemKey = resolveMovingAverageItem(rows);
+      if (!itemKey) {
+        els.movingAverageTitle.textContent = "Sem item disponível para média móvel no recorte atual.";
+        els.movingAverageChart.innerHTML = `<div class="empty">Selecione outro filtro para visualizar médias móveis.</div>`;
+        return;
+      }
+      const [nkItem, item] = itemKey.split("||");
+      const itemRows = rows.filter(row => `${row.nkItem}||${row.item}` === itemKey);
+      const monthly = aggregateByMonth(itemRows).filter(p => p[metric] != null);
+      const ma = monthly.map((point, i) => {
+        const start = Math.max(0, i - state.maWindow + 1);
+        const window = monthly.slice(start, i + 1);
+        return { ...point, ma: avg(window.map(p => p[metric])) };
+      });
+      els.movingAverageTitle.innerHTML = `<strong>Item:</strong> ${escapeHtml(nkItem)} - ${escapeHtml(item)} | <strong>Métrica:</strong> ${metric} | <strong>Janela:</strong> ${state.maWindow} meses`;
+      if (ma.length < 2) {
+        els.movingAverageChart.innerHTML = `<div class="empty">Este item tem menos de dois meses com ${metric}. A média móvel precisa de mais histórico.</div>`;
+        return;
+      }
+      renderLineChart(els.movingAverageChart, ma, metric);
+    }
+
+    function resolveMovingAverageItem(rows) {
+      if (state.item !== "__all__") return state.item;
+      const alertItem = currentAlerts.find(a => a.metric === state.metric || a.metric.includes(state.metric));
+      if (alertItem) return `${alertItem.nkItem}||${alertItem.item}`;
+      const counts = topCounts(rows.map(r => `${r.nkItem}||${r.item}`), 1);
+      return counts[0]?.label || null;
+    }
+
+    function renderLineChart(container, data, metric) {
+      const width = Math.max(680, container.clientWidth || 900);
+      const height = 330;
+      const pad = { top: 24, right: 26, bottom: 58, left: 58 };
+      const innerW = width - pad.left - pad.right;
+      const innerH = height - pad.top - pad.bottom;
+      const values = data.flatMap(d => [d[metric], d.ma]).filter(v => v != null);
+      const min = Math.min(...values) * .92;
+      const max = Math.max(...values) * 1.08;
+      const x = i => pad.left + (data.length === 1 ? innerW / 2 : i * innerW / (data.length - 1));
+      const y = v => pad.top + innerH - ((v - min) / Math.max(max - min, .0001)) * innerH;
+      const path = field => data.map((d, i) => `${i ? "L" : "M"} ${x(i)} ${y(d[field])}`).join(" ");
+      const grid = [0, .25, .5, .75, 1].map(t => {
+        const gy = pad.top + innerH - t * innerH;
+        const value = min + (max - min) * t;
+        return `<line x1="${pad.left}" x2="${width - pad.right}" y1="${gy}" y2="${gy}" stroke="#e7edf5"/><text x="${pad.left - 10}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#667085">${fmtCurrency(value)}</text>`;
+      }).join("");
+      const dots = data.map((d, i) => `<circle cx="${x(i)}" cy="${y(d[metric])}" r="4" fill="${COLORS[metric]}"><title>${monthLabel(d.month)} ${fmtCurrency(d[metric])}</title></circle>
+        <text x="${x(i)}" y="${height - 23}" text-anchor="middle" font-size="12" fill="#475467">${monthLabel(d.month)}</text>`).join("");
+      container.innerHTML = `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Média móvel por produto">
+        ${grid}
+        <path d="${path(metric)}" fill="none" stroke="${COLORS[metric]}" stroke-width="3"/>
+        <path d="${path("ma")}" fill="none" stroke="#172033" stroke-width="2.4" stroke-dasharray="6 5"/>
+        ${dots}
+      </svg>
+      <div class="legend"><span><i class="swatch" style="background:${COLORS[metric]}"></i>${metric}</span><span><i class="swatch" style="background:#172033"></i>Média móvel</span></div>`;
+    }
+
+    function renderMatrix(rows) {
+      const metric = state.metric;
+      const months = unique(rows.map(r => r.month)).sort();
+      const byItem = groupBy(rows, r => `${r.unidade}||${r.mercado}||${r.subgrupo}||${r.nkItem}||${r.item}`);
+      const records = [];
+      for (const groupRows of byItem.values()) {
+        const first = groupRows[0];
+        const monthly = aggregateByMonth(groupRows);
+        const cells = {};
+        let maxVar = null;
+        monthly.forEach((point, i) => {
+          cells[point.month] = point[metric];
+          const variation = i ? pctChange(point[metric], monthly[i - 1][metric]) : null;
+          if (variation != null && (maxVar == null || Math.abs(variation) > Math.abs(maxVar))) maxVar = variation;
+        });
+        records.push({ first, cells, maxVar });
+      }
+      records.sort((a, b) => Math.abs(b.maxVar || 0) - Math.abs(a.maxVar || 0));
+      const header = `<thead><tr><th>Unidade</th><th>Mercado</th><th>Subgrupo</th><th>Item</th>${months.map(m => `<th class="num">${monthLabel(m)}</th>`).join("")}<th class="num">Maior variação</th><th>Status</th></tr></thead>`;
+      const body = records.slice(0, 300).map(record => {
+        const cells = months.map(month => `<td class="num">${fmtCurrency(record.cells[month])}</td>`).join("");
+        const status = Math.abs(record.maxVar || 0) >= state.oscThreshold / 100 ? severityPill(Math.abs(record.maxVar || 0) >= .18 ? "Crítico" : "Atenção") : severityPill("Normal");
+        return `<tr><td>${escapeHtml(record.first.unidade)}</td><td>${escapeHtml(record.first.mercado)}</td><td>${escapeHtml(record.first.subgrupo)}</td><td>${escapeHtml(record.first.nkItem)} - ${escapeHtml(truncate(record.first.item, 74))}</td>${cells}<td class="num">${fmtPct(record.maxVar)}</td><td>${status}</td></tr>`;
+      }).join("");
+      els.matrixTable.innerHTML = `${header}<tbody>${body || `<tr><td colspan="${months.length + 6}"><div class="empty">Sem dados para matriz mensal.</div></td></tr>`}</tbody>`;
+      return records.map(record => {
+        const row = {
+          Unidade: record.first.unidade, Mercado: record.first.mercado, Subgrupo: record.first.subgrupo,
+          Codigo: record.first.codigo, Nk_Item: record.first.nkItem, Item: record.first.item
+        };
+        months.forEach(month => row[`${metric}_${month}`] = record.cells[month] ?? "");
+        row.Maior_variacao_pct = record.maxVar == null ? "" : round(record.maxVar * 100, 2);
+        return row;
+      });
+    }
+
+    function aggregateByMonth(rows) {
+      const byMonth = groupBy(rows, r => r.month);
+      return [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, monthRows]) => ({
+        month,
+        count: monthRows.length,
+        CMV: avg(monthRows.map(r => r.CMV)),
+        UEP: avg(monthRows.map(r => r.UEP)),
+        RES4: avg(monthRows.map(r => r.RES4))
+      }));
+    }
+
+    function exportFilteredWorkbook() {
+      const rows = getFilteredRows().map(exportableRow);
+      const monthly = aggregateByMonth(getFilteredRows()).map(row => ({
+        Mes: monthLabel(row.month), Linhas: row.count, CMV: row.CMV ?? "", UEP: row.UEP ?? "", RES4: row.RES4 ?? ""
+      }));
+      const alerts = currentAlerts.map(exportableAlert);
+      downloadXlsx("controle_custos_base_filtrada.xlsx", [
+        { name: "Base_Filtrada", rows },
+        { name: "Resumo_Mensal", rows: monthly },
+        { name: "Alertas", rows: alerts }
+      ]);
+    }
+
+    function exportAlertsWorkbook() {
+      downloadXlsx("controle_custos_alertas.xlsx", [
+        { name: "Alertas", rows: currentAlerts.map(exportableAlert) },
+        { name: "Base_Filtrada", rows: getFilteredRows().map(exportableRow) }
+      ]);
+    }
+
+    function exportMatrixWorkbook() {
+      downloadXlsx("controle_custos_matriz_mensal.xlsx", [
+        { name: "Matriz_Mensal", rows: currentMatrixRows }
+      ]);
+    }
+
+    function exportableRow(row) {
+      return {
+        Data: row.data, Mes: row.month, "Unidade Produtora": row.unidade, Codigo: row.codigo,
+        Subgrupo: row.subgrupo, Nk_Item: row.nkItem, "Descr. Item": row.item,
+        Mercado: row.mercado, CMV: row.CMV ?? "", UEP: row.UEP ?? "", RES4: row.RES4 ?? ""
+      };
+    }
+
+    function exportableAlert(alert) {
+      return {
+        Severidade: alert.severity, Tipo: alert.kind, Mes: alert.month, Metrica: alert.metric,
+        Unidade: alert.unidade, Mercado: alert.mercado, Subgrupo: alert.subgrupo, Codigo: alert.codigo,
+        Nk_Item: alert.nkItem, Item: alert.item, Valor: alert.value ?? "", Referencia: alert.ref ?? "",
+        Variacao_pct: alert.variation == null ? "" : round(alert.variation * 100, 2), Sinalizacao: alert.detail
+      };
+    }
+
+    async function importUpdatedFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        let rows;
+        if (file.name.toLowerCase().endsWith(".csv")) {
+          rows = parseCsv(await file.text());
+        } else if (file.name.toLowerCase().endsWith(".xlsx")) {
+          rows = await parseXlsx(file);
+        } else {
+          throw new Error("Formato não suportado.");
+        }
+        const normalized = normalizeRows(rows).filter(Boolean);
+        if (!normalized.length) throw new Error("Nenhuma linha válida encontrada.");
+        rawRows = normalized;
+        META.source_name = file.name;
+        META.rows = normalized.length;
+        META.items = unique(normalized.map(r => r.nkItem)).length;
+        META.date_min = normalized.map(r => r.data).sort()[0];
+        META.date_max = normalized.map(r => r.data).sort().at(-1);
+        populateFilters();
+        clearFilters();
+      } catch (err) {
+        alert(`Não foi possível importar a planilha: ${err.message}`);
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; continue; }
+        if (ch === '"') { inQuotes = !inQuotes; continue; }
+        if (ch === "," && !inQuotes) { row.push(cell); cell = ""; continue; }
+        if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cell); rows.push(row); row = []; cell = ""; continue;
+        }
+        cell += ch;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      const headers = rows.shift()?.map(h => h.trim()) || [];
+      return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
+    }
+
+    async function parseXlsx(file) {
+      const entries = await unzip(await file.arrayBuffer());
+      const workbookXml = textEntry(entries, "xl/workbook.xml");
+      const relsXml = textEntry(entries, "xl/_rels/workbook.xml.rels");
+      const parser = new DOMParser();
+      const workbook = parser.parseFromString(workbookXml, "application/xml");
+      const rels = parser.parseFromString(relsXml, "application/xml");
+      const firstSheet = workbook.getElementsByTagName("sheet")[0];
+      if (!firstSheet) throw new Error("XLSX sem planilha.");
+      const rid = firstSheet.getAttribute("r:id") || firstSheet.getAttribute("id");
+      const rel = [...rels.getElementsByTagName("Relationship")].find(r => r.getAttribute("Id") === rid);
+      const target = rel ? rel.getAttribute("Target") : "worksheets/sheet1.xml";
+      const sheetPath = target.startsWith("xl/") ? target : `xl/${target.replace(/^\/?xl\//, "")}`;
+      const sheetXml = textEntry(entries, sheetPath);
+      const shared = entries["xl/sharedStrings.xml"] ? parseSharedStrings(textEntry(entries, "xl/sharedStrings.xml")) : [];
+      return parseWorksheet(sheetXml, shared);
+    }
+
+    async function unzip(buffer) {
+      const view = new DataView(buffer);
+      let eocd = -1;
+      for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 66000); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Arquivo XLSX inválido.");
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const cdSize = view.getUint32(eocd + 12, true);
+      const decoder = new TextDecoder();
+      const entries = {};
+      let ptr = cdOffset;
+      while (ptr < cdOffset + cdSize) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localOffset = view.getUint32(ptr + 42, true);
+        const name = decoder.decode(new Uint8Array(buffer, ptr + 46, nameLen)).replace(/\\/g, "/");
+        const localNameLen = view.getUint16(localOffset + 26, true);
+        const localExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+        const compData = buffer.slice(dataStart, dataStart + compSize);
+        if (method === 0) entries[name] = new Uint8Array(compData);
+        else if (method === 8) entries[name] = new Uint8Array(await inflateRaw(compData));
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+
+    async function inflateRaw(buffer) {
+      if (!("DecompressionStream" in window)) throw new Error("Importação XLSX compactada não é suportada neste navegador. Exporte como CSV e importe novamente.");
+      const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(stream).arrayBuffer();
+    }
+
+    function textEntry(entries, path) {
+      const entry = entries[path];
+      if (!entry) throw new Error(`Parte ausente no XLSX: ${path}`);
+      return new TextDecoder().decode(entry);
+    }
+
+    function parseSharedStrings(xml) {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      return [...doc.getElementsByTagName("si")].map(si => [...si.getElementsByTagName("t")].map(t => t.textContent).join(""));
+    }
+
+    function parseWorksheet(xml, shared) {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      const rows = [...doc.getElementsByTagName("row")].map(rowNode => {
+        const out = [];
+        [...rowNode.getElementsByTagName("c")].forEach(cell => {
+          const ref = cell.getAttribute("r") || "";
+          const idx = columnIndex(ref.replace(/\d+/g, "")) || out.length;
+          const type = cell.getAttribute("t");
+          let value = "";
+          if (type === "inlineStr") value = [...cell.getElementsByTagName("t")].map(t => t.textContent).join("");
+          else {
+            const v = cell.getElementsByTagName("v")[0]?.textContent ?? "";
+            value = type === "s" ? (shared[Number(v)] ?? "") : v;
+          }
+          out[idx] = value;
+        });
+        return out;
+      }).filter(row => row.some(v => v != null && String(v).trim() !== ""));
+      const headers = rows.shift()?.map(h => String(h || "").trim()) || [];
+      return rows.map(row => Object.fromEntries(headers.map((h, i) => [h, row[i] ?? ""])));
+    }
+
+    function columnIndex(col) {
+      if (!col) return 0;
+      let n = 0;
+      for (const ch of col) n = n * 26 + ch.charCodeAt(0) - 64;
+      return n - 1;
+    }
+
+    function downloadXlsx(filename, sheets) {
+      const files = buildXlsxFiles(sheets);
+      const blob = new Blob([zipStore(files)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      downloadBlob(blob, filename);
+    }
+
+    function buildXlsxFiles(sheets) {
+      const safeSheets = sheets.map((sheet, index) => ({
+        name: sanitizeSheetName(sheet.name || `Aba_${index + 1}`),
+        rows: sheet.rows && sheet.rows.length ? sheet.rows : [{ Aviso: "Sem dados no recorte atual" }]
+      }));
+      const files = {};
+      files["[Content_Types].xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${safeSheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`;
+      files["_rels/.rels"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`;
+      files["xl/workbook.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${safeSheets.map((sheet, i) => `<sheet name="${xml(sheet.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
+      files["xl/_rels/workbook.xml.rels"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${safeSheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${safeSheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+      files["xl/styles.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>`;
+      safeSheets.forEach((sheet, index) => files[`xl/worksheets/sheet${index + 1}.xml`] = sheetXml(sheet.rows));
+      const now = new Date().toISOString();
+      files["docProps/core.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>Controle de Custos</dc:creator><cp:lastModifiedBy>Controle de Custos</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`;
+      files["docProps/app.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Controle Inteligente de Custos</Application></Properties>`;
+      return files;
+    }
+
+    function sheetXml(rows) {
+      const headers = unique(rows.flatMap(row => Object.keys(row)));
+      const allRows = [headers, ...rows.map(row => headers.map(h => row[h] ?? ""))];
+      const xmlRows = allRows.map((row, rIndex) => `<row r="${rIndex + 1}">${row.map((value, cIndex) => cellXml(value, rIndex + 1, cIndex + 1)).join("")}</row>`).join("");
+      const dimension = `A1:${colName(headers.length)}${allRows.length}`;
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="${dimension}"/><sheetData>${xmlRows}</sheetData></worksheet>`;
+    }
+
+    function cellXml(value, row, col) {
+      const ref = `${colName(col)}${row}`;
+      if (typeof value === "number" && Number.isFinite(value)) return `<c r="${ref}"><v>${value}</v></c>`;
+      return `<c r="${ref}" t="inlineStr"><is><t>${xml(String(value))}</t></is></c>`;
+    }
+
+    function zipStore(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      Object.entries(files).forEach(([name, content]) => {
+        const nameBytes = encoder.encode(name);
+        const data = typeof content === "string" ? encoder.encode(content) : content;
+        const crc = crc32(data);
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        local.set(nameBytes, 30);
+        localParts.push(local, data);
+        const central = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+        centralParts.push(central);
+        offset += local.length + data.length;
+      });
+      const centralOffset = offset;
+      const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+      const end = new Uint8Array(22);
+      const ev = new DataView(end.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, centralParts.length, true);
+      ev.setUint16(10, centralParts.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, centralOffset, true);
+      return concatUint8([...localParts, ...centralParts, end]);
+    }
+
+    const CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(data) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < data.length; i++) crc = CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function concatUint8(parts) {
+      const len = parts.reduce((sum, part) => sum + part.length, 0);
+      const out = new Uint8Array(len);
+      let offset = 0;
+      parts.forEach(part => { out.set(part, offset); offset += part.length; });
+      return out;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderTable(table, rows, options = {}) {
+      if (!rows.length) {
+        table.innerHTML = `<tbody><tr><td><div class="empty">${escapeHtml(options.empty || "Sem dados.")}</div></td></tr></tbody>`;
+        return;
+      }
+      const columns = Object.keys(rows[0]);
+      const rawHtml = new Set(options.rawHtml || []);
+      const numeric = new Set(options.numeric || []);
+      const header = `<thead><tr>${columns.map(col => `<th class="${numeric.has(col) ? "num" : ""}">${escapeHtml(col)}</th>`).join("")}</tr></thead>`;
+      const body = rows.map(row => `<tr>${columns.map(col => `<td class="${numeric.has(col) ? "num" : ""}">${rawHtml.has(col) ? row[col] : escapeHtml(row[col])}</td>`).join("")}</tr>`).join("");
+      table.innerHTML = `${header}<tbody>${body}</tbody>`;
+    }
+
+    function groupBy(rows, keyFn) {
+      const map = new Map();
+      rows.forEach(row => {
+        const key = keyFn(row);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(row);
+      });
+      return map;
+    }
+
+    function unique(values) {
+      return [...new Set(values.filter(v => v != null && v !== ""))];
+    }
+
+    function avg(values) {
+      const nums = values.filter(v => typeof v === "number" && Number.isFinite(v));
+      return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+    }
+
+    function pctChange(value, base) {
+      if (value == null || base == null || Math.abs(base) < 1e-9) return null;
+      return (value - base) / Math.abs(base);
+    }
+
+    function relativeGap(a, b) {
+      if (a == null || b == null) return null;
+      const denom = Math.max(Math.abs(a), Math.abs(b), 1e-9);
+      return Math.abs(a - b) / denom;
+    }
+
+    function quantile(values, q) {
+      if (!values.length) return null;
+      const pos = (values.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return values[base + 1] !== undefined ? values[base] + rest * (values[base + 1] - values[base]) : values[base];
+    }
+
+    function topCounts(values, limit = 5) {
+      const counts = new Map();
+      values.filter(Boolean).forEach(value => counts.set(value, (counts.get(value) || 0) + 1));
+      return [...counts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "pt-BR")).slice(0, limit);
+    }
+
+    function fmtCurrency(value) {
+      if (value == null || !Number.isFinite(value)) return "-";
+      return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtPct(value) {
+      if (value == null || !Number.isFinite(value)) return "-";
+      const sign = value > 0 ? "+" : "";
+      return `${sign}${(value * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    }
+
+    function monthLabel(month) {
+      if (!month) return "-";
+      const [year, mm] = String(month).slice(0, 7).split("-");
+      const names = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      if (!year || !mm) return String(month);
+      return `${names[Number(mm) - 1] || mm}/${String(year).slice(-2)}`;
+    }
+
+    function severityPill(value) {
+      if (value === "Crítico") return `<span class="pill bad">Crítico</span>`;
+      if (value === "Atenção") return `<span class="pill warn">Atenção</span>`;
+      return `<span class="pill good">Normal</span>`;
+    }
+
+    function truncate(text, max) {
+      const value = String(text ?? "");
+      return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}…` : value;
+    }
+
+    function round(value, decimals) {
+      const factor = 10 ** decimals;
+      return Math.round(value * factor) / factor;
+    }
+
+    function debounce(fn, wait) {
+      let timeout;
+      return (...args) => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => fn(...args), wait);
+      };
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[ch]));
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, "&#096;");
+    }
+
+    function escapeSvg(value) {
+      return escapeHtml(value);
+    }
+
+    function xml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[ch]));
+    }
+
+    function colName(num) {
+      let out = "";
+      while (num > 0) {
+        const mod = (num - 1) % 26;
+        out = String.fromCharCode(65 + mod) + out;
+        num = Math.floor((num - mod) / 26);
+      }
+      return out;
+    }
+
+    function sanitizeSheetName(name) {
+      return String(name).replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Planilha";
+    }
+  </script>
+</body>
+</html>
